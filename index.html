@@ -597,11 +597,9 @@
 
   </div>
 
-  <script src="config.js"></script>
   <script>
-    const API_KEY = typeof GROQ_API_KEY !== "undefined" ? GROQ_API_KEY : "";
     const MODEL = "llama-3.3-70b-versatile";
-    const API_URL = "https://api.groq.com/openai/v1/chat/completions";
+    const API_URL = "/api/chat";
 
     const SYSTEM_PROMPT = `Eres SmartBot, un asistente educativo profesional y claro especializado en Sistemas de Información. Respondes en español, de forma resumida, didáctica y bien estructurada.
 
@@ -763,16 +761,6 @@ Reglas de estilo:
       const text = input.value.trim();
       if (!text) return;
 
-      if (!API_KEY || !API_KEY.startsWith("gsk_")) {
-        addMessage(text, "user");
-        showErrorDetail("Falta la API Key o es inválida", `
-        <p style="margin-top:6px">La constante <code>API_KEY</code> debe contener una llave de Groq que empieza con <code>gsk_</code>.</p>
-        <p style="margin-top:4px">Obtén una gratis en: <strong>console.groq.com/keys</strong></p>`);
-        input.value = "";
-        autoResize(input);
-        return;
-      }
-
       addMessage(text, "user");
       conversation.push({ role: "user", content: text });
       input.value = "";
@@ -781,13 +769,10 @@ Reglas de estilo:
       setStatus("thinking");
       showTyping();
 
-      const cleanKey = API_KEY.trim();
-
       try {
         const response = await fetch(API_URL, {
           method: "POST",
           headers: {
-            "Authorization": "Bearer " + cleanKey,
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
@@ -805,14 +790,15 @@ Reglas de estilo:
 
         if (!response.ok) {
           const errBody = await response.text();
-          console.error("Groq API error", response.status, errBody);
+          console.error("API error", response.status, errBody);
           setStatus("error");
           let hint = "";
-          if (response.status === 401) hint = "<li>La API Key es inválida o ha expirado.</li>";
-          else if (response.status === 404) hint = "<li>El modelo no existe o no está disponible.</li>";
+          if (response.status === 401) hint = "<li>La API Key del servidor es inválida o ha expirado. Revisa la variable <code>GROQ_API_KEY</code> en Vercel.</li>";
+          else if (response.status === 404) hint = "<li>El endpoint <code>/api/chat</code> no existe. Verifica que el archivo <code>api/chat.js</code> esté desplegado.</li>";
           else if (response.status === 429) hint = "<li>Has superado el límite de peticiones. Espera un momento.</li>";
+          else if (response.status === 500) hint = "<li>Error del servidor. Posiblemente falta la variable <code>GROQ_API_KEY</code> en Vercel.</li>";
 
-          showErrorDetail(`Error ${response.status} de la API`, `
+          showErrorDetail(`Error ${response.status}`, `
           <ul>
             ${hint}
             <li>Detalle: <code>${escapeHtml(errBody.substring(0, 300))}</code></li>
@@ -831,12 +817,12 @@ Reglas de estilo:
         removeTyping();
         setStatus("error");
         console.error("Network/fetch error:", e);
-        showErrorDetail("No se pudo conectar a la API de Groq", `
+        showErrorDetail("No se pudo conectar al servidor", `
         <p style="margin-top:6px">Posibles causas:</p>
         <ul>
           <li><strong>Sin internet</strong> o firewall/antivirus bloqueando la petición.</li>
-          <li><strong>API Key con espacios o saltos de línea</strong>. Revisa que esté limpia.</li>
-          <li><strong>Bloqueo del navegador al abrir como archivo local</strong>. Prueba servirlo desde un servidor local (ver instrucciones del README).</li>
+          <li><strong>Estás abriendo el index.html directamente</strong> (file://) — debes correrlo con <code>vercel dev</code> o desplegarlo en Vercel para que <code>/api/chat</code> funcione.</li>
+          <li><strong>El endpoint /api/chat no está desplegado.</strong></li>
           <li><strong>Extensiones</strong> (adblock, privacy) bloqueando la llamada.</li>
         </ul>
         <p style="margin-top:6px">Detalle técnico: <code>${escapeHtml(e.message)}</code></p>
