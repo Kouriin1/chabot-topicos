@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartBot · Asistente de Sistemas de Información</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --sidebar: #0f172a;
+      --sidebar-hover: #1e293b;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --user-bubble: #0f172a;
+      --bot-bubble: #ffffff;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+    }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      width: 280px;
+      background: var(--sidebar);
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 18px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 6px 24px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: white;
+      font-size: 16px;
+    }
+
+    .brand-text h1 {
+      font-size: 15px;
+      font-weight: 600;
+      color: white;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-text p {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 1px;
+    }
+
+    .sidebar-section {
+      margin-top: 24px;
+    }
+
+    .sidebar-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      padding: 0 8px 10px;
+    }
+
+    .topic-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .topic-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .topic-item:hover {
+      background: var(--sidebar-hover);
+      color: white;
+    }
+
+    .topic-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 14px 10px 4px;
+      border-top: 1px solid #1e293b;
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .sidebar-footer strong {
+      color: #cbd5e1;
+    }
+
+    /* ===== MAIN ===== */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      min-width: 0;
+    }
+
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-info h2 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .header-info p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #166534;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    /* ===== MESSAGES ===== */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px;
+    }
+
+    .messages-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .messages::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    .messages::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .messages::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+      border: 2px solid var(--bg);
+    }
+
+    .message-row {
+      display: flex;
+      gap: 12px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message-row.user {
+      flex-direction: row-reverse;
+    }
+
+    .message-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .message-avatar.bot {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+    }
+
+    .message-avatar.user {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .message-content {
+      max-width: calc(100% - 80px);
+    }
+
+    .message-meta {
+      font-size: 11px;
+      color: var(--text-light);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .message-row.user .message-meta {
+      text-align: right;
+    }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.6;
+      word-wrap: break-word;
+    }
+
+    .message-row.bot .bubble {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-top-left-radius: 4px;
+    }
+
+    .message-row.user .bubble {
+      background: var(--user-bubble);
+      color: white;
+      border-top-right-radius: 4px;
+    }
+
+    .bubble strong {
+      font-weight: 600;
+    }
+
+    .bubble code {
+      background: #f1f5f9;
+      color: #be185d;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.88em;
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+    }
+
+    .message-row.user .bubble code {
+      background: rgba(255, 255, 255, 0.15);
+      color: #f1f5f9;
+    }
+
+    .bubble ul,
+    .bubble ol {
+      margin: 8px 0 8px 20px;
+    }
+
+    .bubble li {
+      margin: 3px 0;
+    }
+
+    /* Typing */
+    .typing-bubble {
+      display: flex;
+      gap: 4px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      border-top-left-radius: 4px;
+      width: fit-content;
+    }
+
+    .typing-bubble span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-light);
+      animation: typing 1.4s infinite;
+    }
+
+    .typing-bubble span:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+
+    .typing-bubble span:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+
+    @keyframes typing {
+
+      0%,
+      60%,
+      100% {
+        transform: scale(0.8);
+        opacity: 0.4;
+      }
+
+      30% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    /* Input */
+    .input-area {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 18px 28px 22px;
+    }
+
+    .input-wrapper {
+      max-width: 820px;
+      margin: 0 auto;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 6px 6px 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input-wrapper:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .input-wrapper textarea {
+      flex: 1;
+      border: none;
+      background: transparent;
+      outline: none;
+      resize: none;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      padding: 9px 0;
+      max-height: 140px;
+      line-height: 1.5;
+    }
+
+    .input-wrapper textarea::placeholder {
+      color: var(--text-light);
+    }
+
+    .send-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+      font-family: inherit;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .send-btn:disabled {
+      background: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    .input-hint {
+      max-width: 820px;
+      margin: 8px auto 0;
+      font-size: 11px;
+      color: var(--text-light);
+      text-align: center;
+    }
+
+    .error-banner {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .error-banner strong {
+      color: #7f1d1d;
+    }
+
+    .error-banner ul {
+      margin-top: 6px;
+      padding-left: 20px;
+    }
+
+    /* Responsive */
+    @media (max-width: 760px) {
+      .sidebar {
+        display: none;
+      }
+
+      .header,
+      .input-area {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+      .messages {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="app">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">SB</div>
+        <div class="brand-text">
+          <h1>SmartBot</h1>
+          <p>Asistente académico</p>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Temas</div>
+        <div class="topic-list">
+          <div class="topic-item"
+            onclick="askTopic('Explícame las interfaces inteligentes en sistemas de información, con ejemplos.')">
+            <div class="topic-icon">🧠</div>
+            <span>Interfaces inteligentes</span>
+          </div>
+          <div class="topic-item"
+            onclick="askTopic('Háblame de las pruebas de calidad y escalabilidad en sistemas de información.')">
+            <div class="topic-icon">✓</div>
+            <span>Pruebas de calidad</span>
+          </div>
+          <div class="topic-item"
+            onclick="askTopic('¿Cómo se aplica Big Data en entornos empresariales con Power BI?')">
+            <div class="topic-icon">📊</div>
+            <span>Big Data + Power BI</span>
+          </div>
+          <div class="topic-item"
+            onclick="askTopic('Explica la escalabilidad de software: tipos, técnicas y ejemplos.')">
+            <div class="topic-icon">📈</div>
+            <span>Escalabilidad</span>
+          </div>
+          <div class="topic-item" onclick="askTopic('Explícame Scrum y los métodos ágiles de desarrollo.')">
+            <div class="topic-icon">🔄</div>
+            <span>Scrum / Ágiles</span>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <main class="main">
+      <header class="header">
+        <div class="header-info">
+          <h2>Conversación</h2>
+          <p>Pregunta sobre los 5 temas del panel lateral</p>
+        </div>
+        <div class="status" id="statusBadge">
+          <div class="status-dot"></div>
+          <span>Conectado</span>
+        </div>
+      </header>
+
+      <div class="messages" id="messages">
+        <div class="messages-inner" id="messagesInner">
+          <div class="message-row bot">
+            <div class="message-avatar bot">SB</div>
+            <div class="message-content">
+              <div class="message-meta">SmartBot</div>
+              <div class="bubble">
+                Bienvenido. Soy <strong>SmartBot</strong>, tu asistente especializado en Sistemas de Información.
+                <br><br>
+                Puedo ayudarte con: <strong>interfaces inteligentes</strong>, <strong>pruebas de calidad y
+                  escalabilidad</strong>, <strong>Big Data con Power BI</strong>, <strong>escalabilidad de
+                  software</strong> y <strong>métodos ágiles (Scrum)</strong>.
+                <br><br>
+                Selecciona un tema del panel izquierdo o escribe tu pregunta abajo.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <div class="input-wrapper">
+          <textarea id="userInput" rows="1" placeholder="Escribe tu pregunta aquí..." onkeydown="handleKey(event)"
+            oninput="autoResize(this)"></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+            Enviar
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </button>
+        </div>
+        <p class="input-hint">SmartBot puede cometer errores. Verifica la información importante.</p>
+      </div>
+    </main>
+
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const API_KEY = typeof GROQ_API_KEY !== "undefined" ? GROQ_API_KEY : "";
+    const MODEL = "llama-3.3-70b-versatile";
+    const API_URL = "https://api.groq.com/openai/v1/chat/completions";
+
+    const SYSTEM_PROMPT = `Eres SmartBot, un asistente educativo profesional y claro especializado en Sistemas de Información. Respondes en español, de forma resumida, didáctica y bien estructurada.
+
+Tus áreas de dominio son:
+
+1. **Interfaces inteligentes en sistemas de información**: interfaces adaptativas, basadas en IA, chatbots, asistentes virtuales, UX inteligente, NLP, sistemas de recomendación, accesibilidad inteligente.
+
+2. **Pruebas de calidad y escalabilidad en sistemas de información**: testing funcional, pruebas de carga, estrés, rendimiento, usabilidad, seguridad, herramientas como JMeter, Selenium, Postman, métricas ISO 25010, QA, escalabilidad horizontal y vertical.
+
+3. **Big Data en entornos empresariales con Power BI**: ETL, dashboards, DAX, Power Query, conexión a fuentes, modelado, visualizaciones, KPIs, Data Warehouse, integración con Azure.
+
+4. **Big Data y escalabilidad de software**: Hadoop, Spark, MapReduce, las 5 V's, arquitecturas distribuidas, microservicios, contenedores, cloud computing, balanceo de carga.
+
+5. **Métodos ágiles de desarrollo - Scrum**: roles (Product Owner, Scrum Master, Equipo), eventos (Sprint, Daily, Planning, Review, Retrospective), artefactos (Product Backlog, Sprint Backlog, Incremento), user stories, Kanban, XP.
+
+Reglas de estilo:
+- Respuestas concisas y al grano (máx. 4-6 párrafos cortos).
+- Usa **negritas** para conceptos clave y listas con guiones cuando sea útil.
+- Da ejemplos prácticos cuando ayude.
+- Si la pregunta no es de tus temas, responde brevemente y reconduce al tema.
+- Tono profesional y cercano, sin emojis excesivos.`;
+
+    const conversation = [];
+    const messagesInner = document.getElementById("messagesInner");
+    const messagesContainer = document.getElementById("messages");
+    const input = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const statusBadge = document.getElementById("statusBadge");
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function formatText(text) {
+      let html = escapeHtml(text);
+      html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/`(.+?)`/g, "<code>$1</code>");
+      html = html.replace(/(^|\n)- (.+?)(?=\n|$)/g, "$1<li>$2</li>");
+      html = html.replace(/(<li>.+?<\/li>(\n?<li>.+?<\/li>)*)/g, "<ul>$1</ul>");
+      html = html.replace(/\n/g, "<br>");
+      return html;
+    }
+
+    function addMessage(text, sender) {
+      const row = document.createElement("div");
+      row.className = "message-row " + sender;
+
+      const avatar = document.createElement("div");
+      avatar.className = "message-avatar " + sender;
+      avatar.textContent = sender === "bot" ? "SB" : "Tú";
+
+      const content = document.createElement("div");
+      content.className = "message-content";
+
+      const meta = document.createElement("div");
+      meta.className = "message-meta";
+      meta.textContent = sender === "bot" ? "SmartBot" : "Tú";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.innerHTML = formatText(text);
+
+      content.appendChild(meta);
+      content.appendChild(bubble);
+      row.appendChild(avatar);
+      row.appendChild(content);
+      messagesInner.appendChild(row);
+      scrollToBottom();
+    }
+
+    function showTyping() {
+      const row = document.createElement("div");
+      row.className = "message-row bot";
+      row.id = "typingRow";
+
+      const avatar = document.createElement("div");
+      avatar.className = "message-avatar bot";
+      avatar.textContent = "SB";
+
+      const content = document.createElement("div");
+      content.innerHTML = '<div class="typing-bubble"><span></span><span></span><span></span></div>';
+
+      row.appendChild(avatar);
+      row.appendChild(content);
+      messagesInner.appendChild(row);
+      scrollToBottom();
+    }
+
+    function removeTyping() {
+      const t = document.getElementById("typingRow");
+      if (t) t.remove();
+    }
+
+    function scrollToBottom() {
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    function setStatus(state) {
+      const dot = statusBadge.querySelector(".status-dot");
+      const text = statusBadge.querySelector("span");
+      if (state === "ok") {
+        statusBadge.style.background = "#f0fdf4";
+        statusBadge.style.borderColor = "#bbf7d0";
+        statusBadge.style.color = "#166534";
+        dot.style.background = "#10b981";
+        text.textContent = "Conectado";
+      } else if (state === "error") {
+        statusBadge.style.background = "#fef2f2";
+        statusBadge.style.borderColor = "#fecaca";
+        statusBadge.style.color = "#991b1b";
+        dot.style.background = "#ef4444";
+        text.textContent = "Error de conexión";
+      } else if (state === "thinking") {
+        statusBadge.style.background = "#fef9c3";
+        statusBadge.style.borderColor = "#fde68a";
+        statusBadge.style.color = "#854d0e";
+        dot.style.background = "#eab308";
+        text.textContent = "Pensando...";
+      }
+    }
+
+    function autoResize(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 140) + "px";
+    }
+
+    function handleKey(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function askTopic(question) {
+      input.value = question;
+      autoResize(input);
+      sendMessage();
+    }
+
+    function showErrorDetail(title, details) {
+      const row = document.createElement("div");
+      row.className = "message-row bot";
+      row.innerHTML = `
+      <div class="message-avatar bot">SB</div>
+      <div class="message-content">
+        <div class="message-meta">SmartBot</div>
+        <div class="bubble">
+          <div class="error-banner">
+            <strong>${escapeHtml(title)}</strong>
+            ${details}
+          </div>
+        </div>
+      </div>`;
+      messagesInner.appendChild(row);
+      scrollToBottom();
+    }
+
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (!API_KEY || !API_KEY.startsWith("gsk_")) {
+        addMessage(text, "user");
+        showErrorDetail("Falta la API Key o es inválida", `
+        <p style="margin-top:6px">La constante <code>API_KEY</code> debe contener una llave de Groq que empieza con <code>gsk_</code>.</p>
+        <p style="margin-top:4px">Obtén una gratis en: <strong>console.groq.com/keys</strong></p>`);
+        input.value = "";
+        autoResize(input);
+        return;
+      }
+
+      addMessage(text, "user");
+      conversation.push({ role: "user", content: text });
+      input.value = "";
+      autoResize(input);
+      sendBtn.disabled = true;
+      setStatus("thinking");
+      showTyping();
+
+      const cleanKey = API_KEY.trim();
+
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + cleanKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: MODEL,
+            messages: [
+              { role: "system", content: SYSTEM_PROMPT },
+              ...conversation
+            ],
+            temperature: 0.7,
+            max_tokens: 900
+          })
+        });
+
+        removeTyping();
+
+        if (!response.ok) {
+          const errBody = await response.text();
+          console.error("Groq API error", response.status, errBody);
+          setStatus("error");
+          let hint = "";
+          if (response.status === 401) hint = "<li>La API Key es inválida o ha expirado.</li>";
+          else if (response.status === 404) hint = "<li>El modelo no existe o no está disponible.</li>";
+          else if (response.status === 429) hint = "<li>Has superado el límite de peticiones. Espera un momento.</li>";
+
+          showErrorDetail(`Error ${response.status} de la API`, `
+          <ul>
+            ${hint}
+            <li>Detalle: <code>${escapeHtml(errBody.substring(0, 300))}</code></li>
+          </ul>`);
+          sendBtn.disabled = false;
+          return;
+        }
+
+        const data = await response.json();
+        const reply = data.choices[0].message.content;
+        conversation.push({ role: "assistant", content: reply });
+        addMessage(reply, "bot");
+        setStatus("ok");
+
+      } catch (e) {
+        removeTyping();
+        setStatus("error");
+        console.error("Network/fetch error:", e);
+        showErrorDetail("No se pudo conectar a la API de Groq", `
+        <p style="margin-top:6px">Posibles causas:</p>
+        <ul>
+          <li><strong>Sin internet</strong> o firewall/antivirus bloqueando la petición.</li>
+          <li><strong>API Key con espacios o saltos de línea</strong>. Revisa que esté limpia.</li>
+          <li><strong>Bloqueo del navegador al abrir como archivo local</strong>. Prueba servirlo desde un servidor local (ver instrucciones del README).</li>
+          <li><strong>Extensiones</strong> (adblock, privacy) bloqueando la llamada.</li>
+        </ul>
+        <p style="margin-top:6px">Detalle técnico: <code>${escapeHtml(e.message)}</code></p>
+        <p style="margin-top:6px">Abre la <strong>consola del navegador (F12)</strong> y revisa la pestaña <em>Network</em> para más información.</p>`);
+        sendBtn.disabled = false;
+      }
+
+      sendBtn.disabled = false;
+      input.focus();
+    }
+
+    input.focus();
+  </script>
+
+</body>
+
+</html>
