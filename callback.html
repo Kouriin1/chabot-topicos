@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verificando sesión · SmartBot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .card {
+      max-width: 440px;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+      text-align: center;
+    }
+
+    .icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .icon.error { background: linear-gradient(135deg, #f87171, #ef4444); }
+    .icon.success { background: linear-gradient(135deg, #34d399, #10b981); }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin-bottom: 8px;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid #e2e8f0;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin: 18px auto 4px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .btn {
+      display: inline-block;
+      margin-top: 18px;
+      background: var(--text);
+      color: white;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 18px;
+      border-radius: 8px;
+      transition: background 0.15s;
+    }
+
+    .btn:hover { background: #1e293b; }
+
+    .btn.secondary {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      margin-left: 8px;
+    }
+
+    .btn.secondary:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .details {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: #f1f5f9;
+      border-radius: 6px;
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+      font-size: 11px;
+      color: #475569;
+      word-break: break-all;
+      text-align: left;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+
+<body>
+
+  <div class="card" id="card">
+    <div class="icon" id="stateIcon">SB</div>
+    <h1 id="stateTitle">Verificando sesión...</h1>
+    <p id="stateMessage">Estamos validando tu inicio de sesión con Hubmy.</p>
+    <div class="spinner" id="spinner"></div>
+    <div id="actions" class="hidden">
+      <a id="primaryBtn" class="btn" href="/index.html">Continuar</a>
+      <a id="retryBtn" class="btn secondary hidden"
+         href="https://hubmy.app/sdk/authorize?app_id=app_01KTPP4T4ETKBRHQQBMCCQ9453&state=chatbot_static_login">
+        Reintentar
+      </a>
+    </div>
+    <div id="details" class="details hidden"></div>
+  </div>
+
+  <script>
+    const EXPECTED_APP_ID = "app_01KTPP4T4ETKBRHQQBMCCQ9453";
+    const VALIDATE_URL = "https://apidev.hubmy.app/v1/sdk/auth/validate";
+    const REDIRECT_TARGET = "/index.html";
+    const REDIRECT_DELAY_MS = 1200;
+
+    const card = document.getElementById("card");
+    const icon = document.getElementById("stateIcon");
+    const title = document.getElementById("stateTitle");
+    const message = document.getElementById("stateMessage");
+    const spinner = document.getElementById("spinner");
+    const actions = document.getElementById("actions");
+    const primaryBtn = document.getElementById("primaryBtn");
+    const retryBtn = document.getElementById("retryBtn");
+    const details = document.getElementById("details");
+
+    function showError(msg, detail) {
+      icon.classList.add("error");
+      icon.textContent = "!";
+      title.textContent = "No se pudo iniciar sesión";
+      message.textContent = msg;
+      spinner.classList.add("hidden");
+      actions.classList.remove("hidden");
+      primaryBtn.textContent = "Volver al inicio";
+      primaryBtn.href = "/index.html";
+      retryBtn.classList.remove("hidden");
+      if (detail) {
+        details.textContent = typeof detail === "string"
+          ? detail
+          : JSON.stringify(detail, null, 2);
+        details.classList.remove("hidden");
+      }
+    }
+
+    function showSuccess(user) {
+      icon.classList.add("success");
+      icon.textContent = "✓";
+      title.textContent = "Sesión iniciada";
+      const who = user.name || user.email || "tu cuenta de Hubmy";
+      message.textContent = `Bienvenido, ${who}. Redirigiendo al chatbot...`;
+      spinner.classList.add("hidden");
+    }
+
+    async function run() {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("session");
+
+      if (!token) {
+        showError(
+          "No se recibió ningún token de sesión en la URL.",
+          "Falta el parámetro ?session=... en la dirección."
+        );
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `${VALIDATE_URL}?token=${encodeURIComponent(token)}`,
+          { method: "GET", headers: { "Accept": "application/json" } }
+        );
+
+        if (response.status !== 200) {
+          const body = await response.text();
+          showError(
+            `La validación falló con código ${response.status}.`,
+            body.substring(0, 400)
+          );
+          return;
+        }
+
+        const data = await response.json();
+        const session = data && data.data && data.data.session;
+        const user = data && data.data && data.data.user;
+
+        if (!session || session.app_id !== EXPECTED_APP_ID) {
+          showError(
+            "El token no pertenece a esta aplicación.",
+            `app_id recibido: ${session ? session.app_id : "(ninguno)"} | esperado: ${EXPECTED_APP_ID}`
+          );
+          return;
+        }
+
+        const userPayload = {
+          id: user && user.id,
+          name: user && (user.name || user.full_name || user.username),
+          email: user && user.email,
+          loggedInAt: new Date().toISOString()
+        };
+
+        localStorage.setItem("hubmy_user", JSON.stringify(userPayload));
+        localStorage.setItem("hubmy_session_token", token);
+
+        showSuccess(userPayload);
+        setTimeout(() => { window.location.replace(REDIRECT_TARGET); }, REDIRECT_DELAY_MS);
+
+      } catch (err) {
+        showError(
+          "Error de red al contactar al servidor de Hubmy.",
+          err && err.message ? err.message : String(err)
+        );
+      }
+    }
+
+    run();
+  </script>
+
+</body>
+
+</html>
